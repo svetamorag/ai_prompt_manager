@@ -4,6 +4,9 @@ document.addEventListener('DOMContentLoaded', () => {
     let currentTab = localStorage.getItem('currentTab') || 'my-prompts'; // or 'shared-prompts'
     let selectedPromptForEdit = null;
     let selectedVersionsForCompare = [];
+    let currentHistoryPromptId = null;
+    let lastLoadedVersion = null;
+    const historyLimit = 20;
 
     // DOM Elements
     const promptList = document.getElementById('prompt-list');
@@ -611,6 +614,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // History & Version Control
     async function openHistory(promptId) {
+        currentHistoryPromptId = promptId;
+        lastLoadedVersion = null;
+        
         historyOverlay.classList.add('active');
         historyModal.classList.add('active');
         
@@ -619,22 +625,37 @@ document.addEventListener('DOMContentLoaded', () => {
         selectedVersionsForCompare = [];
         btnCompare.disabled = true;
 
+        await loadMoreVersions();
+    }
+
+    async function loadMoreVersions() {
+        if (!currentHistoryPromptId) return;
+
+        const isFirstLoad = lastLoadedVersion === null;
+        let url = `/api/prompts/${currentHistoryPromptId}/versions?limit=${historyLimit}`;
+        if (!isFirstLoad) {
+            url += `&startAfter=${lastLoadedVersion}`;
+        }
+
         try {
-            const response = await fetch(`/api/prompts/${promptId}/versions`);
+            // Remove existing load more button if any
+            const existingBtn = document.getElementById('btn-load-more-versions');
+            if (existingBtn) existingBtn.remove();
+
+            const response = await fetch(url);
             let versions = [];
             if (response.ok) {
                 versions = await response.json();
             } else {
                 console.error('Failed to load versions from server.');
                 alert('Failed to load version history.');
-                closeHistory();
                 return;
             }
 
-            // Sort by version descending
-            versions.sort((a, b) => b.version - a.version);
+            if (isFirstLoad) {
+                versionList.innerHTML = '';
+            }
 
-            versionList.innerHTML = '';
             versions.forEach(v => {
                 const item = document.createElement('div');
                 item.className = 'version-item';
@@ -668,8 +689,24 @@ document.addEventListener('DOMContentLoaded', () => {
                 versionList.appendChild(item);
             });
 
-            // By default, show the latest version content (first in list)
             if (versions.length > 0) {
+                lastLoadedVersion = versions[versions.length - 1].version;
+                
+                // If we fetched exactly the limit, there might be more
+                if (versions.length === historyLimit) {
+                    const loadMoreBtn = document.createElement('button');
+                    loadMoreBtn.id = 'btn-load-more-versions';
+                    loadMoreBtn.className = 'btn btn-secondary btn-sm';
+                    loadMoreBtn.textContent = 'Load More';
+                    loadMoreBtn.style.margin = '0.5rem auto';
+                    loadMoreBtn.style.display = 'block';
+                    loadMoreBtn.addEventListener('click', loadMoreVersions);
+                    versionList.appendChild(loadMoreBtn);
+                }
+            }
+
+            // By default, show the latest version content if it's the first load
+            if (isFirstLoad && versions.length > 0) {
                 showVersionContent(versions[0]);
             }
         } catch (error) {

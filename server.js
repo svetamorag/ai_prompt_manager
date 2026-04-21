@@ -440,16 +440,24 @@ app.get('/api/prompts/:id/versions', async (req, res) => {
       return res.status(403).json({ error: 'Permission denied' });
     }
     
-    const versionsSnapshot = await db.collection('prompt_versions')
+    const limit = parseInt(req.query.limit) || 20;
+    const startAfter = req.query.startAfter ? parseInt(req.query.startAfter) : null;
+
+    let query = db.collection('prompt_versions')
       .where('promptId', '==', id)
-      .get();
+      .orderBy('version', 'desc')
+      .limit(limit);
+
+    if (startAfter !== null) {
+      query = query.startAfter(startAfter);
+    }
+
+    const versionsSnapshot = await query.get();
       
     const versions = [];
     versionsSnapshot.forEach(doc => {
       versions.push({ id: doc.id, ...doc.data() });
     });
-    
-    versions.sort((a, b) => b.version - a.version);
     
     debugLog('Versions fetched successfully', { user: userEmail, promptId: id, count: versions.length });
     res.json(versions);
