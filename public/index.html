@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prompt Manager Enterprise</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Left Panel: List -->
+        <div class="left-panel">
+            <!-- Sidebar -->
+            <div class="sidebar">
+                <div class="logo">
+                    <h1>PromptMaster</h1>
+                    <button id="btn-toggle-theme" class="btn btn-sm btn-secondary" title="Toggle Theme">Switch to Light Mode</button>
+                    <div id="sync-status" class="sync-status live" title="Sync Status">
+                        <span class="status-dot"></span>
+                        <span class="status-text">Live</span>
+                    </div>
+                </div>
+                <nav class="side-menu">
+                    <button id="tab-my-prompts" class="menu-item active">📚 Library</button>
+                    <button id="tab-favorites" class="menu-item">❤️ Most used</button>
+                    <button id="tab-shared-prompts" class="menu-item">👥 Shared with Me</button>
+                    <button id="tab-trash" class="menu-item">🗑️ Trash bin</button>
+                </nav>
+                <button id="btn-new-prompt" class="btn btn-primary btn-new">New Prompt</button>
+            </div>
+            
+            <!-- Main Content Area -->
+            <div class="main-content">
+                <div class="panel-header">
+                    <h2>Library</h2>
+                    <div class="header-actions">
+                        <div class="user-info">
+                            <span id="user-email">User</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="list-controls">
+                    <h3 id="current-tab-title">Your Prompt Collection</h3>
+                    <input type="text" id="search-prompts" placeholder="Search prompts..." class="search-input">
+                    <div class="controls">
+
+                        <button id="btn-delete-selected" class="btn btn-danger" style="display: none;">Delete</button>
+                        <button id="btn-export-to-disk" class="btn btn-secondary">Export</button>
+                        <button id="btn-import-from-disk" class="btn btn-secondary">Import</button>
+                        <input type="file" id="import-file" accept=".json" style="display: none;">
+                    </div>
+                </div>
+            
+            <div id="backup-banner" class="banner banner-warning" style="display: none; margin: 0.5rem;">
+                <span>Backup reminder: Time to export!</span>
+                <div>
+                    <button id="btn-backup-now" class="btn btn-sm btn-primary">Export</button>
+                    <button id="btn-dismiss-backup" class="btn btn-sm btn-secondary">&times;</button>
+                </div>
+            </div>
+            
+            <div class="prompt-list" id="prompt-list">
+                <!-- Prompts will be loaded here -->
+                <div class="loading">Loading prompts...</div>
+            </div>
+            
+            </div> <!-- closing main-content -->
+        </div> <!-- closing left-panel -->
+        
+        <!-- Right Panel: Editor/Viewer -->
+        <div class="right-panel">
+            <div id="editor-placeholder" class="empty-state">
+                Select a prompt to view or edit, or create a new one.
+            </div>
+            
+            <div id="editor-container" class="panel" style="display: none;">
+                <div class="panel-header">
+                    <h3 id="panel-title">New Prompt</h3>
+                    <button class="btn-close" id="btn-close-editor" title="Clear selection">&times;</button>
+                </div>
+                <div class="panel-body">
+                    <div id="conflict-banner" class="banner banner-warning" style="display: none;">
+                        Conflict: Modified on another device.
+                        <button id="btn-keep-mine" class="btn btn-sm btn-primary">Keep Mine</button>
+                        <button id="btn-keep-server" class="btn btn-sm btn-secondary">Keep Server</button>
+                    </div>
+                    <div class="form-group">
+                        <label for="prompt-title">Title</label>
+                        <input type="text" id="prompt-title" placeholder="Enter prompt title..." autocomplete="off">
+                    </div>
+                    <div class="form-group">
+                        <label for="prompt-content">Prompt Content</label>
+                        <textarea id="prompt-content" placeholder="Enter your prompt here..."></textarea>
+                        <div class="token-counter" title="Calculated as characters / 3. Actual count varies by model.">Tokens: <span id="token-count">0</span></div>
+                    </div>
+                    <div class="version-info" id="version-info" style="display: none;">
+                        <span>Version: <span id="current-version">1</span></span>
+                        <button id="btn-view-history" class="btn btn-secondary btn-sm">History</button>
+                    </div>
+                </div>
+                <div class="panel-footer">
+                    <div class="footer-left">
+                        <button id="btn-save-prompt" class="btn btn-primary">Save</button>
+                        <button id="btn-cancel-edit" class="btn btn-secondary">Cancel</button>
+                    </div>
+                    <div class="footer-right">
+                        <span class="label">Export:</span>
+                        <button id="btn-export-json" class="btn btn-sm btn-secondary">JSON</button>
+                        <button id="btn-export-md" class="btn btn-sm btn-secondary">MD</button>
+                        <button id="btn-export-csv" class="btn btn-sm btn-secondary">CSV</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+        
+        <!-- History Modal -->
+        <div class="modal-overlay" id="history-overlay"></div>
+        <div class="modal" id="history-modal">
+            <div class="modal-header">
+                <h3>Version History</h3>
+                <button class="btn-close" id="btn-close-history">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="history-split">
+                    <div class="version-list" id="version-list">
+                        <!-- Versions will be listed here -->
+                    </div>
+                    <div class="version-diff" id="version-diff">
+                        <div class="diff-placeholder">Select two versions to compare</div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="btn-compare" class="btn btn-primary" disabled>Compare</button>
+                <button id="btn-restore" class="btn btn-secondary" disabled>Restore Selected</button>
+            </div>
+        </div>
+        
+        <!-- Share Modal -->
+        <div class="modal-overlay" id="share-overlay"></div>
+        <div class="modal" id="share-modal">
+            <div class="modal-header">
+                <h3>Share Prompt</h3>
+                <button class="btn-close" id="btn-close-share">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="share-email">User Email</label>
+                    <input type="email" id="share-email" placeholder="user@example.com">
+                </div>
+                <div class="shared-users">
+                    <h4>Shared with:</h4>
+                    <ul id="shared-users-list">
+                        <!-- List of shared users -->
+                    </ul>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="btn-confirm-share" class="btn btn-primary">Share</button>
+                <button id="btn-unshare-all" class="btn btn-danger">Unshare All</button>
+                <button id="btn-cancel-share" class="btn btn-secondary">Cancel</button>
+            </div>
+        </div>
+
+        <!-- Expanded Editor Modal -->
+        <div class="modal-overlay" id="expanded-editor-overlay"></div>
+        <div class="modal" id="expanded-editor-modal" style="width: 80vw; height: 80vh; max-width: unset;">
+            <div class="modal-header">
+                <h3>Expanded Prompt Content Editor</h3>
+                <button class="btn-close" id="btn-close-expanded">&times;</button>
+            </div>
+            <div class="modal-body" style="flex-grow: 1; display: flex; flex-direction: column; gap: 1rem;">
+                <textarea id="expanded-prompt-content" style="flex-grow: 1; resize: none; font-family: monospace; font-size: 1.05rem; padding: 1.5rem; background: var(--bg-color); color: var(--text-color); border: 1px solid var(--border-color); border-radius: 4px;" placeholder="Enter your expanded prompt here..."></textarea>
+            </div>
+            <div class="modal-footer">
+                <button id="btn-apply-expanded" class="btn btn-primary">Apply & Close</button>
+            </div>
+        </div>
+
+    </div>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jsdiff/5.1.0/diff.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
